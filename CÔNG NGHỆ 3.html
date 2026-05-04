@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ÔN TẬP CÔNG NGHỆ 3 - LƯU TRỮ VĨNH VIỄN</title>
+    <style>
+        :root { --primary: #2563eb; --success: #22c55e; --danger: #ef4444; --bg: #f8fafc; --text: #1e293b; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { background: white; padding: 2rem; border-radius: 1rem; box-shadow: 0 10px 15px rgba(0,0,0,0.1); width: 100%; max-width: 800px; }
+        h1 { color: var(--primary); font-size: 1.4rem; text-align: center; margin-bottom: 2rem; text-transform: uppercase; }
+        .progress { font-size: 0.9rem; color: #64748b; margin-bottom: 10px; font-weight: bold; }
+        .q-text { font-size: 1.2rem; font-weight: 600; margin-bottom: 1rem; }
+        .img-slot { margin: 15px 0; border-radius: 8px; overflow: hidden; display: none; text-align: center; min-height: 50px; }
+        .img-slot.active { display: block; border: 1px solid #e2e8f0; padding: 10px; background: #fff; }
+        .img-slot img { max-width: 100%; max-height: 350px; border-radius: 5px; }
+        .options { display: grid; gap: 12px; margin: 20px 0; }
+        .opt-btn { padding: 15px; border: 2px solid #e2e8f0; border-radius: 8px; background: white; cursor: pointer; text-align: left; font-size: 1.05rem; transition: 0.2s; width: 100%; }
+        .opt-btn:hover { border-color: var(--primary); background: #f1f5f9; }
+        .correct { background: var(--success) !important; color: white; border-color: var(--success); }
+        .wrong { background: var(--danger) !important; color: white; border-color: var(--danger); }
+        .nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; color: white; background: var(--primary); }
+        .admin-controls { margin-top: 30px; padding: 15px; background: #f1f5f9; border-radius: 8px; text-align: center; }
+        .btn-tool { font-size: 0.8rem; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; margin: 5px; }
+        .btn-add { background: #0f172a; }
+        .btn-del { background: #b91c1c; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>ÔN TẬP CÔNG NGHỆ 3 HỌC KÌ II (NĂM HỌC: 2025-2026)</h1>
+    <div id="quiz-app">Đang tải dữ liệu...</div>
+    
+    <div class="nav">
+        <button class="btn" onclick="prevQ()">Quay lại</button>
+        <button class="btn" style="background:#6366f1" onclick="init()">Đảo câu hỏi</button>
+        <button class="btn" onclick="nextQ()">Tiếp theo</button>
+    </div>
+
+    <div class="admin-controls">
+        <p style="margin-bottom: 10px; font-weight: bold; font-size: 0.85rem; color: #475569;">QUẢN LÝ ẢNH (LƯU TRỮ CƠ SỞ DỮ LIỆU)</p>
+        <button class="btn-tool btn-add" onclick="triggerInput()">+ Thêm/Đổi ảnh</button>
+        <button class="btn-tool btn-del" onclick="deleteImg()">x Xóa ảnh câu này</button>
+        <input type="file" id="file-input" style="display:none" onchange="handleFile(event)">
+    </div>
+</div>
+
+<audio id="s-correct" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+<audio id="s-wrong" src="https://assets.mixkit.co/active_storage/sfx/2018/2018-preview.mp3"></audio>
+
+<script>
+    // Dữ liệu câu hỏi gốc từ file PDF[cite: 2]
+    const rawData = [
+        {id:1, q:"Có mấy bước làm thước kẻ bằng giấy?", a:["2","3","4","5"], c:3},
+        {id:2, q:"Vật liệu và dụng cụ nào sau đây dùng làm thước kẻ?", a:["Giấy bìa cứng, ống hút, keo dán giấy, kéo cắt giấy, bút chì, thước kẻ nhựa.","Giấy bìa cứng, giấy màu thủ công, keo dán giấy, bút lông, thước kẻ nhựa.","Giấy bìa cứng, giấy màu thủ công, keo dán giấy, kéo cắt giấy, bút chì, thước kẻ nhựa.","Giấy bìa cứng, giấy màu thủ công, keo dán giấy, kéo cắt giấy, bút chì, thước rập tròn."], c:2},
+        {id:3, q:"Vật liệu nào sau đây không dùng làm thước kẻ?", a:["Giấy bìa cứng.","Giấy màu thủ công.","Keo dán giấy.","Ống hút."], c:3},
+        {id:4, q:"Ý nghĩa của biển báo sau là gì?", a:["Cấm người đi bộ.","Báo gần đến đoạn đường thường có trẻ em.","Cấm tất cả các phương tiện đi lại theo cả hai hướng, trừ xe ưu tiên theo quy định.","Báo đường dành cho xe thô sơ và người đi bộ."], c:0},
+        {id:5, q:"Các bộ phận chính của biển báo giao thông là?", a:["Cột, để","Đế, cột, biển báo","Đế, cột, màu","Đế, cột, màu, keo dán"], c:1},
+        {id:6, q:"Bộ phận nào giúp xe đồ chơi di chuyển trên mặt đất?", a:["Bánh xe.","Thân xe.","Bóng bay.","Ống dẫn hơi."], c:0},
+        {id:7, q:"Thứ tự các bộ phận của một mô hình biển báo hoàn chỉnh từ dưới lên trên là:", a:["Biển báo → Thân → Đế.","Đế → Thân → Biển báo.","Thân → Đế → Biển báo.","Biển báo → Đế → Thân."], c:1},
+        {id:8, q:"Tại sao cần dán 2 hình chữ nhật bằng bìa cứng chồng lên nhau khi làm thước kẻ?", a:["Để trang trí.","Để thân thước được cứng cáp hơn.","Để thước dài hơn.","Để dễ tô màu."], c:1},
+        {id:9, q:"Khi làm mô hình nào em sử dụng bong bóng để làm động cơ?", a:["Mô hình xe đồ chơi","Biển báo giao thông","Mô hình hộp bút","Thước kẻ bằng giấy"], c:0},
+        {id:10, q:"Vì sao nên làm đồ chơi từ vật liệu đã qua sử dụng?", a:["Để cho dễ làm.","Để tạo sản phẩm đẹp","Để bảo vệ môi trường và tiết kiệm chi phí.","Để dễ chỉnh sửa"], c:2},
+        {id:11, q:"Các vật liệu dùng để làm xe đồ chơi mà em đã học là:", a:["Giấy màu, ống hút giấy, thước kẻ, thước rập tròn, keo dán, que gỗ, bút chì.","Giấy bìa cứng, ống hút giấy, bong bay, keo dán, băng dính, que gỗ, bút màu.","Ống hút giấy, giấy màu, bóng bay, thước kẻ, keo dán, que gỗ, bút chì.","Giấy màu, ống hút giấy, thước kẻ, thước rập tròn, keo dán, que gỗ, bút chì."], c:1},
+        {id:12, q:"Khi làm đồ dùng học tập cần chú ý điều gì?", a:["Sử dụng dụng cụ đúng cách và an toàn.","Làm nhanh cho xong sản phẩm.","Không cần quan tâm đến cách sử dụng.","Chỉ cần làm theo ý thích cá nhân."], c:0},
+        {id:13, q:"Biển báo giao thông có ý nghĩa gì?", a:["Giúp trang trí, làm đẹp đường phố.","Cho phép người và phương tiện tham gia giao thông di chuyển tùy ý.","Hướng dẫn người và phương tiện tham gia giao thông đúng luật.","Hướng dẫn cho người, phương tiện tham gia giao thông thay đổi hướng tùy ý."], c:2},
+        {id:14, q:"Vì sao cần kiểm tra sản phẩm sau khi làm xong?", a:["Để bỏ sản phẩm nếu không thích.","Để cất sản phẩm ngay mà không cần xem lại.","Để đảm bảo sản phẩm đúng yêu cầu và hoàn thiện.","Để làm lại sản phẩm mới ngay lập tức."], c:2},
+        {id:15, q:"Em hãy nêu ý nghĩa của biển báo giao thông đường bộ có trong hình dưới đây (hình tròn, nền trắng, viền ngoài màu đỏ):", a:["Biển báo cấm trẻ em đi.","Biển báo cấm đậu xe.","Biển báo dành cho xe thô sơ.","Biển báo cấm xe đạp không được đi vào."], c:3},
+        {id:16, q:"Khi làm đồ chơi, tại sao nên sử dụng vật liệu đã qua sử dụng?", a:["Để có vật liệu sử dụng và dễ thực hiện.","Để làm cho đồ chơi nặng hơn và dễ sử dụng trong khi chơi.","Để tiết kiệm chi phí và góp phần bảo vệ môi trường xung quanh.","Giúp tạo ra đồ chơi có kích thước lớn, đẹp và dễ sử dụng."], c:2},
+        {id:17, q:"Tại sao chúng ta cần tuân thủ theo biển báo giao thông?", a:["Vì giúp tiết kiệm chi phí nhiên liệu khi tham gia giao thông.","Vì giúp phương tiện di chuyển nhanh hơn trong mọi tình huống giao thông.","Vì để đảm bảo an toàn cho bản thân và người khác.","Vì giúp người lái xe có thể tự do lựa chọn hướng đi theo ý muốn."], c:2},
+        {id:18, q:"Đâu là hình ảnh mặt trên thân xe?", a:["A","B","C","D"], c:1},
+        {id:19, q:"Tại sao khi làm mô hình biển báo giao thông, chúng ta cần lựa chọn vật liệu đã qua sử dụng?", a:["Để tiết kiệm chi phí và bảo vệ môi trường.","Để mô hình đẹp hơn.","Để đảm bảo an toàn và mô hình bền, đẹp.","Để làm nhanh hơn."], c:0},
+        {id:20, q:"Khi làm đồ dùng học tập, bước đầu tiên em nên làm gì?", a:["Tiến hành làm theo các bước và trang trí.","Kiểm tra sản phẩm sau khi làm.","Lựa chọn vật liệu và dụng cụ phù hợp.","Tìm hiểu sản phẩm mẫu."], c:3},
+        {id:21, q:"Đồ chơi tự làm thường được tạo từ đâu?", a:["Vật liệu đơn giản, dễ tìm xung quanh.","Vật liệu xây dựng nặng và cứng.","Vật liệu điện tử phức tạp.","Vật liệu chỉ có trong nhà máy."], c:0},
+        {id:22, q:"Đâu là yêu cầu khi làm thước kẻ bằng giấy mà em đã học?", a:["Thước có hình vuông.","Thước có hình tam giác.","Thước có hình chữ nhật.","Thước có hình tròn."], c:2},
+        {id:23, q:"Mô hình biển báo giao thông thường được làm bằng vật liệu gì?", a:["Bằng sắt, thép.","Bằng gỗ.","Bằng giấy bìa cứng.","Bằng nhựa."], c:2},
+        {id:24, q:"Vì sao cần tô đậm lại các vạch dấu và ghi số cho thước kẻ khi làm?", a:["Để thước đẹp hơn.","Để dễ nhìn và đo chính xác.","Để thước bền hơn.","Để thước có màu sắc."], c:1},
+        {id:25, q:"Em hãy nêu ý nghĩa của biển báo giao thông đường bộ có trong hình dưới đây (hình tam giác, nền vàng, viền ngoài màu đỏ):", a:["Biển báo đoạn đường thường có trẻ em đi qua.","Biển báo cấm đậu xe.","Biển báo dành cho xe thô sơ.","Biển báo cấm trẻ em đi."], c:0},
+        {id:26, q:"Hình ảnh nào dưới đây là biển báo giao thông?", a:["A","B","C","D"], c:0},
+        {id:27, q:"Tại sao chúng ta cần tuân thủ theo biển báo giao thông?", a:["Vì giúp tiết kiệm chi phí nhiên liệu khi tham gia giao thông.","Vì giúp phương tiện di chuyển nhanh hơn trong mọi tình huống giao thông.","Vì để đảm bảo an toàn cho bản thân và người khác.","Vì giúp người lái xe có thể tự do lựa chọn hướng đi theo ý muốn."], c:2},
+        {id:28, q:"Đâu là hình ảnh mặt dưới thân xe?", a:["A","B","C","D"], c:1},
+        {id:29, q:"Khi làm đồ dùng học tập, bước sau cùng em nên làm gì?", a:["Tiến hành làm theo các bước và trang trí.","Lựa chọn vật liệu và dụng cụ phù hợp.","Kiểm tra sản phẩm sau khi làm.","Tìm hiểu sản phẩm mẫu."], c:2},
+        {id:30, q:"Vì sao cần tìm hiểu ý nghĩa của biển báo giao thông trước khi làm mô hình?", a:["Để thay đổi hình dạng biển báo theo ý muốn cá nhân khi thực hiện","Để lựa chọn màu sắc theo thích mà không cần quan tâm đến quy định.","Để làm mô hình nhanh hơn mà không cần chú ý đến chi tiết thể hiện.","Để thực hiện đúng nội dung và thể hiện chính xác ý nghĩa của biển báo."], c:3},
+        {id:31, q:"Khi sử dụng các thiết bị điện trong gia đình, hành động nào sau đây là KHÔNG an toàn?", a:["Tắt các thiết bị điện khi không sử dụng.","Dùng tay ướt để chạm vào công tắc hoặc phích cắm điện.","Báo cho người lớn khi thấy dây điện bị hở hoặc hỏng.","Sử dụng thiết bị điện đúng theo hướng dẫn của nhà sản xuất."], c:1},
+        {id:32, q:"Tại sao chúng ta không nên vừa sạc pin vừa sử dụng điện thoại hoặc máy tính bảng?", a:["Để thiết bị sạc pin nhanh hơn.","Để tiết kiệm tiền điện cho gia đình.","Để tránh nguy cơ cháy nổ, gây nguy hiểm cho bản thân.","Để màn hình thiết bị không bị bẩn."], c:2},
+        {id:33, q:"Trong các dụng cụ dưới đây, dụng cụ nào thường được dùng để cắt giấy bìa khi làm đồ dùng học tập?", a:["Thước kẻ.","Bút chì.","Keo dán.","Kéo."], c:3},
+        {id:34, q:"Khi làm một chiếc ống cắm bút từ vỏ lon hoặc chai nhựa, bước nào dưới đây thuộc giai đoạn \"Trang trí\"?", a:["Cắt bỏ phần đầu của chai nhựa.","Dán giấy màu hoặc vẽ hình lên mặt ngoài của chai.","Rửa sạch và lau khô chai nhựa trước khi làm.","Chuẩn bị kéo, keo dán và giấy màu."], c:1},
+        {id:35, q:"Biển báo giao thông có dạng hình tròn, viền đỏ, nền trắng và có hình vẽ đen ở giữa thường thuộc nhóm biển báo nào?", a:["Biển báo nguy hiểm.","Biển báo chỉ dẫn.","Biển báo cấm.","Biên báo hiệu lệnh."], c:2},
+        {id:36, q:"Khi làm mô hình biển báo giao thông, để biển báo có thể đứng vững trên mặt bàn, em cần chú ý làm chắc chắn bộ phận nào nhất?", a:["Mặt biển báo.","Thân biển báo (cột).","Màu sắc biển báo.","Đế biển báo."], c:3},
+        {id:37, q:"Để làm một chiếc xe đồ chơi có thể chuyển động được bằng hơi bóng bay, em cần gắn ống dẫn hơi vào bộ phận nào của xe?", a:["Gắn vào bánh xe.","Gắn vào trục bánh xe.","Gắn cố định vào thân xe.","Gắn vào dưới gầm xe."], c:2},
+        {id:38, q:"Bạn Lan muốn làm một con búp bê bằng giấy nhưng giấy vẽ của bạn ấy quá mỏng, con búp bê không đứng được. Theo em, Lan nên làm gì để sản phẩm chắc chắn hơn?", a:["Dán thêm nhiều lớp giấy màu lên trên.","Dán tờ giấy đó lên một tấm bìa cứng trước khi cắt.","Dùng thật nhiều keo dán bôi lên giấy.","Cắt con búp bê nhỏ hơn nữa."], c:1},
+        {id:39, q:"Nhóm vật liệu nào sau đây là vật liệu thân thiện với môi trường, thường được khuyến khích tái sử dụng để làm đồ chơi?", a:["Vỏ hộp sữa, lõi giấy vệ sinh, chai nhựa đã dùng.","Kim loại sắc nhọn, mảnh kính vỡ.","Pin đã qua sử dụng, hóa chất tẩy rửa.","Các loại vải cũ bị ẩm mốc, bẩn."], c:0},
+        {id:40, q:"Sau khi hoàn thành một món đồ chơi tự làm, việc đầu tiên em nên làm để đảm bảo món đồ chơi đó hoạt động tốt và an toàn là gì?", a:["Mang đi tặng bạn ngay lập tức.","Cất vào tủ để làm kỷ niệm.","Kiểm tra lại các mối dán và dùng thử xem có lỗi gì không.","Vứt bỏ các dụng cụ như kéo, dao rọc giấy ra sàn nhà."], c:2}
+    ];
+
+    let quiz = [], current = 0, db;
+
+    // 1. Khởi tạo Cơ sở dữ liệu IndexedDB
+    const request = indexedDB.open("QuizDatabase", 1);
+    request.onupgradeneeded = (e) => {
+        db = e.target.result;
+        db.createObjectStore("images", { keyPath: "id" });
+    };
+    request.onsuccess = (e) => {
+        db = e.target.result;
+        init(); // Khởi động sau khi DB sẵn sàng
+    };
+
+    function init() {
+        quiz = [...rawData].sort(() => Math.random() - 0.5);
+        current = 0;
+        render();
+    }
+
+    // 2. Hàm lấy ảnh từ Database và hiển thị
+    async function render() {
+        const item = quiz[current];
+        const app = document.getElementById('quiz-app');
+        
+        // Truy vấn ảnh từ IndexedDB
+        const transaction = db.transaction(["images"], "readonly");
+        const store = transaction.objectStore("images");
+        const getReq = store.get(item.id);
+
+        getReq.onsuccess = () => {
+            const result = getReq.result;
+            const qImg = result ? result.data : null;
+            const imgClass = qImg ? "img-slot active" : "img-slot";
+
+            app.innerHTML = `
+                <div class="progress">CÂU HỎI ${current + 1} / ${quiz.length}</div>
+                <div class="q-text">${item.q}</div>
+                <div class="${imgClass}">
+                    ${qImg ? `<img src="${qImg}">` : ''}
+                </div>
+                <div class="options">
+                    ${item.a.map((opt, i) => `
+                        <button class="opt-btn" onclick="check(this,${i},${item.c})">
+                            ${String.fromCharCode(65+i)}. ${opt}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        };
+    }
+
+    function check(btn, idx, correct) {
+        if(idx === correct) {
+            btn.classList.add('correct');
+            document.getElementById('s-correct').play();
+            const allBtns = btn.parentElement.querySelectorAll('.opt-btn');
+            allBtns.forEach(b => b.style.pointerEvents = 'none');
+            
+            setTimeout(() => {
+                if(current < quiz.length - 1) {
+                    current++;
+                    render();
+                } else {
+                    alert("Bạn đã hoàn thành xuất sắc 40 câu hỏi!");
+                }
+            }, 1000);
+        } else {
+            btn.classList.add('wrong');
+            document.getElementById('s-wrong').play();
+            btn.disabled = true;
+        }
+    }
+
+    function triggerInput() { document.getElementById('file-input').click(); }
+
+    // 3. Hàm lưu ảnh vào Database vĩnh viễn
+    function handleFile(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(res) {
+            const item = quiz[current];
+            const imageData = res.target.result;
+
+            const transaction = db.transaction(["images"], "readwrite");
+            const store = transaction.objectStore("images");
+            store.put({ id: item.id, data: imageData });
+
+            transaction.oncomplete = () => {
+                console.log("Đã lưu ảnh vĩnh viễn vào DB");
+                render();
+            };
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function deleteImg() {
+        const item = quiz[current];
+        if(confirm("Bạn muốn xóa ảnh này vĩnh viễn?")) {
+            const transaction = db.transaction(["images"], "readwrite");
+            const store = transaction.objectStore("images");
+            store.delete(item.id);
+            transaction.oncomplete = () => render();
+        }
+    }
+
+    function nextQ() { if(current < quiz.length - 1) { current++; render(); } }
+    function prevQ() { if(current > 0) { current--; render(); } }
+</script>
+</body>
+</html>
